@@ -35,16 +35,6 @@
                 "type": "string",
                 "operation": "equals"
               }
-            },
-            {
-              "id": "7e54dd6c-8601-4112-8086-44661fbe6f57",
-              "leftValue": "={{ $json.body.issue.labels[0].name }}",
-              "rightValue": "tecnica",
-              "operator": {
-                "type": "string",
-                "operation": "equals",
-                "name": "filter.operator.equals"
-              }
             }
           ],
           "combinator": "and"
@@ -178,7 +168,7 @@
     "timezone": "America/Sao_Paulo",
     "callerPolicy": "workflowsFromSameOwner"
   },
-  "versionId": "0d9e9cf0-a5ea-4ab2-bef7-47b75f259dfd",
+  "versionId": "950a6cc3-f179-487d-9346-6f59f2d234f4",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "e458d89e0fb8d37487b57b587f3fef3cfb1e7fafe0dcb945464e4d8f8e9790f8"
