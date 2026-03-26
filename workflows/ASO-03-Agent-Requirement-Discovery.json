@@ -1,0 +1,387 @@
+{
+  "name": "ASO-03-Agent-Requirement-Discovery",
+  "nodes": [
+    {
+      "parameters": {
+        "model": "phi3.5:latest",
+        "options": {
+          "temperature": 0.4,
+          "numPredict": 2000
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        -608,
+        -144
+      ],
+      "id": "981e16ec-c9aa-4010-ae61-012ca5cb1024",
+      "name": "Ollama Chat Model",
+      "credentials": {
+        "ollamaApi": {
+          "id": "P3a3mOIaKHULVAWK",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('GET-issue-details').item.json.url }}/comments?access_token=943aae68bf11eef533f35054a0ccdc8c410c6afc\n\n",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "body",
+              "value": "=### 📝 REFINO FUNCIONAL (AI Generated)\n{{ $json.output }}\n\n---\n*Próxima etapa: Escrita Técnica (Mapeamento de Arquivos).*"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -256,
+        -368
+      ],
+      "id": "7879cab1-68d2-4d2b-a965-830e06e9e83b",
+      "name": "POST-comment-issue"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Loop Over Items1').item.json.id }}",
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        -480,
+        -144
+      ],
+      "id": "a0f72632-c1e9-4afb-b3ac-df01c99476f9",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Pega o conteúdo codificado vindo do Gitea\nconst base64Content = $json.content;\n\n// Converte de Base64 para Texto legível (UTF-8)\nconst textoDecodificado = Buffer.from(base64Content, 'base64').toString('utf-8');\n\nreturn {\n  nome_arquivo: $json.name,\n  texto_arquitetura: textoDecodificado\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -832,
+        -368
+      ],
+      "id": "451b6cf0-e03d-4589-b561-a5b2250c896a",
+      "name": "translate-docs-base64"
+    },
+    {
+      "parameters": {
+        "url": "=http://192.168.0.142:3002/api/v1/repos/{{ $json.repo_name }}/issues/{{ $json.issue_number }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -1280,
+        -368
+      ],
+      "id": "362b1aca-8e2e-4e53-b73c-175d563a090e",
+      "name": "GET-issue-details",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "EkSHVmwZTHKuB6Vu",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "=kanban_automation_hub{{ $workflow.name.toLowerCase().endsWith('-dev') ? '_dev' : '' }}",
+          "mode": "name"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "status",
+              "keyValue": "funcional"
+            },
+            {
+              "keyName": "processado",
+              "condition": "isFalse"
+            },
+            {
+              "keyName": "issue_number",
+              "keyValue": "={{ $('GET-issue-details').item.json.number }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "processado": true
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "issue_id",
+              "displayName": "issue_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "repo_name",
+              "displayName": "repo_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "processado",
+              "displayName": "processado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -32,
+        -368
+      ],
+      "id": "b1a27e60-cfe5-4196-96d0-943ac356c623",
+      "name": "Update row processado"
+    },
+    {
+      "parameters": {
+        "url": "=http://192.168.0.142:3002/api/v1/repos/{{ $json.repository.full_name }}/contents/README.md?ref=develop",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -1056,
+        -368
+      ],
+      "id": "6f1c0da3-44ec-4da2-a09f-74b6d5dd6ed1",
+      "name": "GET-docs-readme",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "EkSHVmwZTHKuB6Vu",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ $('GET-issue-details').item.json.url }}/labels?access_token=943aae68bf11eef533f35054a0ccdc8c410c6afc",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"labels\": [3] \n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        192,
+        -368
+      ],
+      "id": "78ee98b9-7796-4b9a-a9d7-0c4483b65803",
+      "name": "PUT-label-tecnica"
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -1504,
+        -368
+      ],
+      "id": "705fb787-7c4c-4472-b6d4-da3ac6cec8ea",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=# 📖 MANUAL DA SOLUÇÃO (CONTEXTO)\n{{ $json.texto_arquitetura }}\n---\n\n# 📝 DEMANDA DO USUÁRIO (ISSUE #{{ $('GET-issue-details').item.json.number }})\nTítulo: {{ $('GET-issue-details').item.json.title }}\nDescrição: {{ $('GET-issue-details').item.json.body }}\n\n---\n\n# 🧠 MISSÃO: REFINO FUNCIONAL (USER STORY)\nAja como um Product Owner. Com base no funcionamento do **{{ $('GET-issue-details').item.json.repository.name }}** descrito acima, detalhe como esta Issue impacta o processo de negócio.\n\n### 📋 FORMATO DE RESPOSTA OBRIGATÓRIO:\n\n1. **RESUMO DO IMPACTO:** Como essa mudança altera o fluxo atual (da imagem até a camada Silver)?\n2. **REGRAS DE NEGÓCIO:** \n   - Quais validações devem ser feitas? (Ex: CNPJ deve ter 14 dígitos).\n   - O que acontece se o dado não existir no HTML da SEFAZ?\n3. **CRITÉRIOS DE ACEITE (DoD):**\n   - Liste 3 pontos claros que provam que a tarefa foi concluída com sucesso.\n\n---\n⚠️ **REGRA DE OURO:** Não mencione Python, bibliotecas ou nomes de arquivos. Foque no **fluxo da informação** e na **garantia da qualidade dos dados**.\n",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -608,
+        -368
+      ],
+      "id": "5e9151d1-6bc7-4224-940d-b829824e1713",
+      "name": "AI Agent funcional"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Ollama Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent funcional",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST-comment-issue": {
+      "main": [
+        [
+          {
+            "node": "Update row processado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent funcional",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "translate-docs-base64": {
+      "main": [
+        [
+          {
+            "node": "AI Agent funcional",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET-issue-details": {
+      "main": [
+        [
+          {
+            "node": "GET-docs-readme",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update row processado": {
+      "main": [
+        [
+          {
+            "node": "PUT-label-tecnica",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET-docs-readme": {
+      "main": [
+        [
+          {
+            "node": "translate-docs-base64",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PUT-label-tecnica": {
+      "main": [
+        []
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "GET-issue-details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent funcional": {
+      "main": [
+        [
+          {
+            "node": "POST-comment-issue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "timezone": "America/Sao_Paulo",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "a2ea1d84-49e1-425f-9701-158d779d67dc",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e458d89e0fb8d37487b57b587f3fef3cfb1e7fafe0dcb945464e4d8f8e9790f8"
+  },
+  "id": "ckBme6McyULPOjzm",
+  "tags": [
+    {
+      "updatedAt": "2026-03-05T03:24:59.762Z",
+      "createdAt": "2026-03-05T03:24:59.762Z",
+      "id": "37XxiVAWZoSruK69",
+      "name": "Prod"
+    }
+  ]
+}
